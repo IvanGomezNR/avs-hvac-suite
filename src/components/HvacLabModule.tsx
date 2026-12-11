@@ -5,6 +5,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  Cpu,
   Gauge,
   Search,
   ShieldAlert,
@@ -13,12 +14,75 @@ import {
 } from "lucide-react";
 import { FAULT_MATRIX, LOTO_CHECKLIST } from "@/data/hvacData";
 
+type PartKey = "evap" | "cond" | "comp" | "v4" | "eev" | "ipm";
+
+interface AcPartInfo {
+  name: string;
+  unit: string;
+  roleCool: string;
+  roleHeat: string;
+  check: string;
+  commonFault: string;
+}
+
+const AC_PARTS: Record<PartKey, AcPartInfo> = {
+  evap: {
+    name: "Evaporador + Turbina (Unidad Interior)",
+    unit: "Unidad Interior",
+    roleCool: "Absorbe calor del ambiente; el refrigerante entra líquido/baja presión y sale gas frío.",
+    roleHeat: "Libera calor hacia la habitación; trabaja como condensador a alta presión.",
+    check: "Salto térmico (ΔT): 10°C–15°C en Frío | 18°C–25°C en Calor. Sensores NTC ambiente y caño.",
+    commonFault: "Congelamiento por filtros/turbina sucios o forzador lento; goteo por drenaje tapado.",
+  },
+  cond: {
+    name: "Condensador + Forzador (Unidad Exterior)",
+    unit: "Unidad Exterior",
+    roleCool: "Disipa el calor al exterior; el gas caliente de alta presión se condensa a líquido.",
+    roleHeat: "Absorbe calor del aire exterior (puede escarcharse y activar ciclo de descongelamiento).",
+    check: "Serpentina limpia sin polvo ni pelusa de álamo; forzador girando a RPM nominales.",
+    commonFault: "Alta presión de descarga y corte térmico por serpentina obstruida o capacitor vencido.",
+  },
+  comp: {
+    name: "Compresor Inverter (BLDC)",
+    unit: "Unidad Exterior",
+    roleCool: "Comprime el gas refrigerante modulando su frecuencia (Hz) según demanda térmica.",
+    roleHeat: "Aumenta presión y temperatura del gas para enviarlo hacia la unidad interior.",
+    check: "Bobinados U-V-W idénticos (1–3 Ω) sin derivación a masa (> 20 MΩ). Amperaje acorde a placa.",
+    commonFault: "No arranca o vibra y corta por falla de IPM, bobinado a masa o compresor trabado.",
+  },
+  v4: {
+    name: "Válvula Inversora de 4 Vías",
+    unit: "Unidad Exterior",
+    roleCool: "Bobina desenergizada (en la mayoría): dirige el gas caliente al condensador exterior.",
+    roleHeat: "Bobina energizada (220V AC): invierte el sentido del flujo hacia la unidad interior.",
+    check: "Medir tensión en bobina al pasar a Calor y verificar diferencia térmica entre sus 4 caños.",
+    commonFault: "Queda trabada a mitad de recorrido (mezcla presiones) o bobina abierta.",
+  },
+  eev: {
+    name: "Válvula de Expansión Electrónica (EEV) / Capilar",
+    unit: "Unidad Exterior",
+    roleCool: "Produce la caída de presión y temperatura antes de entrar al evaporador.",
+    roleHeat: "Regula el flujo líquido que vuelve hacia el intercambiador exterior.",
+    check: "En EEV: medir bobinas paso a paso (40–50 Ω) y escuchar el 'clic-clic' de calibración al energizar.",
+    commonFault: "Obstrucción por humedad/aceite degradado o congelamiento inmediato a la salida.",
+  },
+  ipm: {
+    name: "Placa Inverter y Módulo IPM",
+    unit: "Unidad Exterior",
+    roleCool: "Rectifica 220V AC a 310V DC y genera salida trifásica variable (U-V-W) para el compresor.",
+    roleHeat: "Gestiona frecuencia del compresor, EEV, válvula de 4 vías y comunicación (S) con interior.",
+    check: "Bus DC ~310V DC | Fuentes 15V, 12V, 5V | Diodos IPM parejos (~0.45V) | Señal S pulsante.",
+    commonFault: "Cortocircuito en IPM por pico de tensión, recalentamiento sin pasta térmica o falta de PAT.",
+  },
+};
+
 export default function HvacLabModule() {
   const [subTab, setSubTab] = useState<"cycle" | "faults" | "loto" | "sim">("cycle");
 
-  // Estado Ciclo
+  // Estado Ciclo + Parte seleccionada
   const [mode, setMode] = useState<"cool" | "heat">("cool");
   const [gas, setGas] = useState<"R410A" | "R32">("R410A");
+  const [selectedPart, setSelectedPart] = useState<PartKey>("comp");
 
   // Estado Matriz de Fallas
   const [search, setSearch] = useState("");
@@ -80,13 +144,18 @@ export default function HvacLabModule() {
   };
 
   const simResult = getSimDiagnosis();
+  const activePart = AC_PARTS[selectedPart];
+
+  // Colores dinámicos de cañerías según modo
+  const pipeLiquidColor = mode === "cool" ? "#38bdf8" : "#f97316";
+  const pipeGasColor = mode === "cool" ? "#06b6d4" : "#ef4444";
 
   return (
     <div className="space-y-6">
       {/* Sub-navegación HVAC-Pro Lab */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {[
-          { id: "cycle", label: "Ciclo & Presiones", icon: Activity },
+          { id: "cycle", label: "Ciclo Interactivo", icon: Activity },
           { id: "faults", label: "Matriz de Fallas", icon: Search },
           { id: "loto", label: "Seguridad LOTO", icon: ShieldAlert },
           { id: "sim", label: "Simulador Campo", icon: Gauge },
@@ -110,16 +179,16 @@ export default function HvacLabModule() {
         })}
       </div>
 
-      {/* 1. CICLO INTERACTIVO */}
+      {/* 1. CICLO INTERACTIVO CON SVG CLICKEABLE */}
       {subTab === "cycle" && (
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-white">
-                Parámetros de Referencia Termodinámica
+                Diagrama Interactivo del Split Inverter
               </h2>
               <p className="text-xs text-slate-400">
-                Seleccioná modo operativo y refrigerante para ver presiones nominales.
+                Tocá cualquier componente del dibujo para ver su función, valores de prueba y fallas típicas.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -157,6 +226,244 @@ export default function HvacLabModule() {
             </div>
           </div>
 
+          {/* ESQUEMA SVG INTERACTIVO */}
+          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-x-auto">
+            <svg
+              viewBox="0 0 760 310"
+              className="w-full min-w-[540px] h-auto select-none"
+            >
+              {/* Contenedor Unidad Interior */}
+              <rect
+                x="15"
+                y="20"
+                width="220"
+                height="265"
+                rx="14"
+                fill="#0f172a"
+                stroke="#334155"
+                strokeWidth="1.5"
+              />
+              <text x="125" y="42" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="bold">
+                UNIDAD INTERIOR (SPLIT)
+              </text>
+
+              {/* Contenedor Unidad Exterior */}
+              <rect
+                x="355"
+                y="20"
+                width="390"
+                height="265"
+                rx="14"
+                fill="#0f172a"
+                stroke="#334155"
+                strokeWidth="1.5"
+              />
+              <text x="550" y="42" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="bold">
+                UNIDAD EXTERIOR (CONDENSADORA INVERTER)
+              </text>
+
+              {/* Cañerías de interconexión (Fina y Gruesa) */}
+              <line
+                x1="210"
+                y1="110"
+                x2="400"
+                y2="110"
+                stroke={pipeLiquidColor}
+                strokeWidth="4"
+                strokeDasharray="6 4"
+              />
+              <text x="295" y="102" textAnchor="middle" fill={pipeLiquidColor} fontSize="10" fontWeight="bold">
+                Caño Fino (1/4&quot;) {mode === "cool" ? "←" : "→"}
+              </text>
+
+              <line
+                x1="210"
+                y1="210"
+                x2="455"
+                y2="210"
+                stroke={pipeGasColor}
+                strokeWidth="6"
+                strokeDasharray="8 4"
+              />
+              <text x="295" y="228" textAnchor="middle" fill={pipeGasColor} fontSize="10" fontWeight="bold">
+                Caño Grueso (3/8&quot; / 1/2&quot;) {mode === "cool" ? "→" : "←"}
+              </text>
+
+              {/* 1. EVAPORADOR */}
+              <g
+                onClick={() => setSelectedPart("evap")}
+                className="cursor-pointer transition-opacity hover:opacity-90"
+              >
+                <rect
+                  x="38"
+                  y="75"
+                  width="172"
+                  height="165"
+                  rx="10"
+                  fill={selectedPart === "evap" ? "#0e7490" : "#1e293b"}
+                  stroke={selectedPart === "evap" ? "#22d3ee" : "#475569"}
+                  strokeWidth={selectedPart === "evap" ? "2.5" : "1.5"}
+                />
+                <text x="124" y="148" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="bold">
+                  Evaporador
+                </text>
+                <text x="124" y="166" textAnchor="middle" fill="#cbd5e1" fontSize="10">
+                  + Turbina y Sensores NTC
+                </text>
+                <text x="124" y="190" textAnchor="middle" fill={mode === "cool" ? "#67e8f9" : "#fdba74"} fontSize="10" fontWeight="bold">
+                  {mode === "cool" ? "❄️ Enfría ambiente" : "🔥 Calienta ambiente"}
+                </text>
+              </g>
+
+              {/* 2. VÁLVULA EEV / CAPILAR */}
+              <g
+                onClick={() => setSelectedPart("eev")}
+                className="cursor-pointer hover:opacity-90"
+              >
+                <rect
+                  x="375"
+                  y="85"
+                  width="95"
+                  height="52"
+                  rx="8"
+                  fill={selectedPart === "eev" ? "#4338ca" : "#1e293b"}
+                  stroke={selectedPart === "eev" ? "#818cf8" : "#475569"}
+                  strokeWidth={selectedPart === "eev" ? "2.5" : "1.5"}
+                />
+                <text x="422" y="108" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">
+                  EEV / Capilar
+                </text>
+                <text x="422" y="124" textAnchor="middle" fill="#cbd5e1" fontSize="9">
+                  Expansión
+                </text>
+              </g>
+
+              {/* 3. VÁLVULA DE 4 VÍAS */}
+              <g
+                onClick={() => setSelectedPart("v4")}
+                className="cursor-pointer hover:opacity-90"
+              >
+                <rect
+                  x="455"
+                  y="182"
+                  width="105"
+                  height="56"
+                  rx="8"
+                  fill={selectedPart === "v4" ? "#b45309" : "#1e293b"}
+                  stroke={selectedPart === "v4" ? "#fbbf24" : "#475569"}
+                  strokeWidth={selectedPart === "v4" ? "2.5" : "1.5"}
+                />
+                <text x="507" y="206" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">
+                  Válvula 4 Vías
+                </text>
+                <text x="507" y="222" textAnchor="middle" fill="#cbd5e1" fontSize="9">
+                  {mode === "cool" ? "Desenergizada" : "Energizada (Calor)"}
+                </text>
+              </g>
+
+              {/* 4. COMPRESOR INVERTER */}
+              <g
+                onClick={() => setSelectedPart("comp")}
+                className="cursor-pointer hover:opacity-90"
+              >
+                <circle
+                  cx="615"
+                  cy="210"
+                  r="42"
+                  fill={selectedPart === "comp" ? "#0f766e" : "#1e293b"}
+                  stroke={selectedPart === "comp" ? "#2dd4bf" : "#475569"}
+                  strokeWidth={selectedPart === "comp" ? "2.5" : "1.5"}
+                />
+                <text x="615" y="206" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">
+                  Compresor
+                </text>
+                <text x="615" y="222" textAnchor="middle" fill="#cbd5e1" fontSize="9">
+                  BLDC (U-V-W)
+                </text>
+              </g>
+
+              {/* 5. CONDENSADOR */}
+              <g
+                onClick={() => setSelectedPart("cond")}
+                className="cursor-pointer hover:opacity-90"
+              >
+                <rect
+                  x="500"
+                  y="65"
+                  width="125"
+                  height="78"
+                  rx="8"
+                  fill={selectedPart === "cond" ? "#9a3412" : "#1e293b"}
+                  stroke={selectedPart === "cond" ? "#fb923c" : "#475569"}
+                  strokeWidth={selectedPart === "cond" ? "2.5" : "1.5"}
+                />
+                <text x="562" y="100" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="bold">
+                  Condensador
+                </text>
+                <text x="562" y="118" textAnchor="middle" fill="#cbd5e1" fontSize="9">
+                  + Forzador Exterior
+                </text>
+              </g>
+
+              {/* 6. PLACA INVERTER / IPM */}
+              <g
+                onClick={() => setSelectedPart("ipm")}
+                className="cursor-pointer hover:opacity-90"
+              >
+                <rect
+                  x="640"
+                  y="65"
+                  width="90"
+                  height="78"
+                  rx="8"
+                  fill={selectedPart === "ipm" ? "#6d28d9" : "#1e293b"}
+                  stroke={selectedPart === "ipm" ? "#a78bfa" : "#475569"}
+                  strokeWidth={selectedPart === "ipm" ? "2.5" : "1.5"}
+                />
+                <text x="685" y="99" textAnchor="middle" fill="#ffffff" fontSize="11" fontWeight="bold">
+                  Placa IPM
+                </text>
+                <text x="685" y="115" textAnchor="middle" fill="#cbd5e1" fontSize="9">
+                  310V DC / MCU
+                </text>
+              </g>
+            </svg>
+          </div>
+
+          {/* FICHA TÉCNICA DEL COMPONENTE SELECCIONADO */}
+          <div className="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold text-cyan-300 text-sm sm:text-base flex items-center gap-2">
+                <Cpu className="w-4 h-4" />
+                {activePart.name}
+              </h3>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                {activePart.unit}
+              </span>
+            </div>
+            <p className="text-xs text-slate-200">
+              <strong className="text-white">
+                Función en {mode === "cool" ? "Modo Frío" : "Modo Calor"}:
+              </strong>{" "}
+              {mode === "cool" ? activePart.roleCool : activePart.roleHeat}
+            </p>
+            <div className="grid sm:grid-cols-2 gap-2.5 pt-1 text-xs">
+              <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-slate-300">
+                <span className="text-emerald-400 font-semibold block mb-0.5">
+                  Verificación en Campo:
+                </span>
+                {activePart.check}
+              </div>
+              <div className="bg-slate-900 border border-slate-800 rounded-lg p-2.5 text-slate-300">
+                <span className="text-amber-400 font-semibold block mb-0.5">
+                  Falla Típica:
+                </span>
+                {activePart.commonFault}
+              </div>
+            </div>
+          </div>
+
+          {/* TARJETAS DE PRESIÓN Y ΔT */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-4">
               <div className="text-xs text-slate-400 uppercase tracking-wider">
@@ -173,7 +480,7 @@ export default function HvacLabModule() {
               </div>
               <p className="text-xs text-slate-500 mt-2">
                 {mode === "cool"
-                  ? "Lectura en baja (succión). En Inverter depende de la frecuencia (Hz) actual."
+                  ? "Lectura en baja (succión). En Inverter varía según la frecuencia (Hz)."
                   : "ATENCIÓN: En modo calor la válvula de servicio trabaja en ALTA presión."}
               </p>
             </div>
@@ -199,7 +506,7 @@ export default function HvacLabModule() {
               </div>
               <p className="text-xs text-slate-500 mt-2">
                 {gas === "R32"
-                  ? "R-32 es A2L (ligeramente inflamable): usar bomba antichispa y buena ventilación."
+                  ? "R-32 es A2L (ligeramente inflamable): usar bomba antichispa y ventilación."
                   : "R-410A es mezcla zeotrópica: cargar SIEMPRE en fase líquida y por peso."}
               </p>
             </div>
