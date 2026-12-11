@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Activity, Snowflake, Wrench } from "lucide-react";
+import { Activity, Wrench } from "lucide-react";
 import SplitMasterModule from "@/components/SplitMasterModule";
 import HvacLabModule from "@/components/HvacLabModule";
 
@@ -15,13 +15,15 @@ export default function HomePage() {
       {/* Header Principal Sticky */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-slate-950/85 border-b border-slate-800/80">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center">
-              <Snowflake className="w-5 h-5 text-cyan-400" />
-            </div>
+          <div className="flex items-center gap-3">
+            <img
+              src="/icon.jpeg"
+              alt="AVS Servicio y Mantenimiento"
+              className="w-10 h-10 rounded-xl object-cover border border-cyan-400/40 shadow-sm shadow-cyan-950/60"
+            />
             <div>
               <h1 className="text-base font-bold tracking-tight text-white leading-none">
-                AVS — Servicio y Mantenimiento
+                ALTO VALLE SPLITS  
               </h1>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 Suite Técnica de Instalación & Diagnóstico HVAC
@@ -40,7 +42,7 @@ export default function HomePage() {
               }`}
             >
               <Wrench className="w-3.5 h-3.5" />
-              SplitMaster Pro
+              Guía instalacion
             </button>
             <button
               onClick={() => setActiveSuite("hvaclab")}
@@ -51,7 +53,7 @@ export default function HomePage() {
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
-              HVAC-Pro Lab
+              Diagnóstico
             </button>
           </nav>
         </div>
