@@ -17,70 +17,194 @@ export interface InstallPhase {
 }
 
 export const FAULT_MATRIX: FaultItem[] = [
+  // --- FRIGORÍFICA ---
   {
     id: "f1",
     category: "Frigorífica",
     symptom: "Caño fino (alta/líquido) congelado y bajo rendimiento",
     causes: [
-      "Falta de refrigerante (fuga en pestañas o válvulas)",
-      "Obstrucción parcial en capilar o EEV",
+      "Falta de refrigerante (fuga en pestañas, válvulas o serpentina)",
+      "Obstrucción parcial en capilar o válvula de expansión electrónica (EEV)",
+      "Válvula de servicio de alta parcialmente cerrada",
     ],
-    normalValues: "R-410A: 110-130 PSI | R-32: 115-135 PSI (en frío)",
+    normalValues: "R-410A: 110–130 PSI | R-32: 115–135 PSI (en modo frío)",
     action:
-      "NO recargar a ciegas. Presurizar con Nitrógeno seco (OFN), detectar y reparar fuga, hacer vacío < 500 µm y cargar por peso.",
+      "NO recargar a ciegas. Presurizar con Nitrógeno seco (OFN) a 250–300 PSI, reparar fuga, hacer vacío < 500 µm y cargar por peso en fase líquida.",
   },
   {
     id: "f2",
-    category: "Flujo de Aire",
-    symptom: "Caño grueso (succión) y evaporador congelados",
+    category: "Frigorífica",
+    symptom: "Alta presión de succión, amperaje elevado y corte térmico",
     causes: [
-      "Filtros o turbina saturados de suciedad/polvo",
-      "Forzador interior lento (capacitor desvalorizado o motor PG dañado)",
-      "Sensor de pozo (caño) descalibrado",
+      "Condensador exterior saturado de tierra, polvo o pelusa de álamo",
+      "Forzador exterior lento (capacitor vencido o motor BLDC dañado)",
+      "Sobrecarga de refrigerante o aire/incondensables dentro del circuito",
     ],
-    normalValues: "Salto térmico (ΔT) normal: 10°C a 15°C | Turbina libre",
+    normalValues: "Amperaje <= Nominal de placa | Salto térmico condensador: 10–15°C sobre T° ambiente",
     action:
-      "Limpieza profunda de filtros, serpentina y turbina. Medir capacitor del forzador interior y curva de resistencia del sensor NTC.",
+      "Lavar condensador con hidrolavadora a baja presión sin doblar aletas. Verificar RPM del forzador. Si persiste, recuperar gas, hacer vacío y cargar por peso.",
   },
   {
     id: "f3",
-    category: "Eléctrica / Inverter",
-    symptom: "Compresor intenta arrancar, vibra 3 seg y corta (Error IPM)",
+    category: "Frigorífica",
+    symptom: "En modo Calor no calienta o tira aire tibio / frío",
     causes: [
-      "Módulo IPM en cortocircuito o desbalanceado",
-      "Tensión de 15V DC inestable en driver",
-      "Bobinado del compresor a masa o trabado mecánicamente",
+      "Bobina de válvula inversora de 4 vías quemada o sin 220V AC",
+      "Válvula de 4 vías trabada mecánicamente a mitad de recorrido",
+      "Falta de refrigerante (en calor el síntoma se agrava por baja densidad)",
     ],
-    normalValues:
-      "Bus DC: ~310V DC | Bobinados U-V-W idénticos (1–3 Ω) | Aislación > 20 MΩ",
+    normalValues: "Presión en válvula de servicio (Calor): 320–420 PSI | ΔT interior: 18–25°C",
     action:
-      "Descargar Bus DC (< 5V). Medir diodos del IPM respecto a P(+) y N(-). Medir bobinados del compresor desconectado.",
+      "Medir 220V AC en la bobina de la válvula de 4 vías al pasar a Calor. Controlar temperatura de los 4 caños de la válvula para detectar paso interno.",
   },
   {
     id: "f4",
-    category: "Eléctrica / Inverter",
-    symptom: "Error de comunicación (E1 / E6 / CH05)",
+    category: "Frigorífica",
+    symptom: "Presión igualada (no comprime) con compresor en marcha",
     causes: [
-      "Cable de señal (S) cortado, empalmado o invertido",
-      "Falla en circuito optoacoplador de placa interior o exterior",
-      "Fuente SMPS exterior muerta (sin 5V / 12V / 15V)",
+      "Compresor descomprimido (flappers/espirales dañados)",
+      "Válvula de 4 vías con fuga interna masiva entre alta y baja",
+      "EEV trabada completamente abierta",
     ],
-    normalValues: "Voltaje pulsante entre Neutro (N) y Señal (S): 0V a 24V DC oscilante",
+    normalValues: "Amperaje cae muy por debajo del nominal; caño de descarga tibio",
     action:
-      "Medir continuidad del cable de interconexión. Verificar tensión pulsante en bornes N-S con multímetro en VDC.",
+      "Verificar diferencia térmica en válvula de 4 vías. Si el compresor gira con amperaje de vacío y no levanta presión de descarga, requiere reemplazo.",
   },
   {
     id: "f5",
-    category: "Drenaje",
-    symptom: "Goteo de agua por la unidad interior",
+    category: "Frigorífica",
+    symptom: "Congelamiento repentino en salida de EEV / capilar (humedad)",
     causes: [
-      "Bandeja o manguera obstruida por baba biológica/polvo",
-      "Falta de pendiente en pasamuros o efecto sifón en la manguera",
+      "Humedad dentro del circuito frigorífico (mala práctica de vacío)",
+      "Aceite POE degradado formando lodos que obstruyen el orificio",
+    ],
+    normalValues: "Vacío de instalación debe ser < 500 µm estabilizado",
+    action:
+      "Recuperar refrigerante, realizar barrido con Nitrógeno seco (OFN), reemplazar filtro/capilar si aplica, hacer triple vacío y recargar por peso.",
+  },
+
+  // --- ELÉCTRICA / INVERTER ---
+  {
+    id: "e1",
+    category: "Eléctrica / Inverter",
+    symptom: "Compresor intenta arrancar, vibra 3 seg y corta (Error IPM / F0 / P0)",
+    causes: [
+      "Módulo IPM en cortocircuito o con una fase abierta",
+      "Tensión de 15V DC caída en la etapa driver del IPM",
+      "Bobinado del compresor a masa o rotor trabado mecánicamente",
+    ],
+    normalValues:
+      "Bus DC: ~310V DC | Diodos IPM parejos (~0.45V) | Bobinados U-V-W idénticos (1–3 Ω) | Aislación > 20 MΩ",
+    action:
+      "Descargar Bus DC (< 5V). Medir los 6 diodos del IPM respecto a P(+) y N(-). Medir bobinados del compresor desconectado de la placa.",
+  },
+  {
+    id: "e2",
+    category: "Eléctrica / Inverter",
+    symptom: "Error de comunicación entre unidades (E1 / E6 / CH05)",
+    causes: [
+      "Cable de señal (S / SI) cortado, sulfatado, empalmado o invertido",
+      "Placa exterior sin alimentación o fuente conmutada (SMPS) muerta",
+      "Falla en circuito optoacoplador o diodo zener de comunicación",
+    ],
+    normalValues: "Voltaje pulsante entre Neutro (N) y Señal (S): 0V a 24V DC oscilante",
+    action:
+      "Medir continuidad del cable TPR. Medir tensión pulsante en N–S con multímetro en VDC; si queda clavado en 0V o fijo, aislar qué placa deja de transmitir.",
+  },
+  {
+    id: "e3",
+    category: "Eléctrica / Inverter",
+    symptom: "Placa exterior completamente muerta (sin LEDs ni respuesta)",
+    causes: [
+      "Fusible cerámico principal abierto por pico de tensión o corto en IPM/Puente",
+      "Varistor (MOV) reventado o puente rectificador en cortocircuito",
+      "Falla en integrado oscilador de fuente SMPS (sin 15V / 12V / 5V)",
+    ],
+    normalValues: "Entrada: 220V AC | Bus DC: ~310V DC | Salidas SMPS: 15V, 12V y 5V DC",
+    action:
+      "Con equipo desenergizado y descargado, medir fusible, varistor, puente rectificador e IPM en modo diodo ANTES de volver a energizar.",
+  },
+  {
+    id: "e4",
+    category: "Eléctrica / Inverter",
+    symptom: "El equipo corta rápido o no regula frecuencia (Error sensores NTC)",
+    causes: [
+      "Sensor de ambiente, pozo (evaporador) o descarga fuera de rango",
+      "Conector sulfatado o cable mordido por vibración/roedores",
+      "Divisor resistivo de 5V alterado en la placa",
+    ],
+    normalValues: "A 25°C: 5 kΩ, 10 kΩ o 15 kΩ según marca (Descarga: 50 kΩ o 200 kΩ)",
+    action:
+      "Desconectar sensor y medir resistencia en Ohmios. Calentarlo con la mano y verificar que la resistencia baje de forma suave y continua.",
+  },
+  {
+    id: "e5",
+    category: "Eléctrica / Inverter",
+    symptom: "Salta el disyuntor diferencial al encender el equipo",
+    causes: [
+      "Compresor o forzador con derivación a masa (aislación vencida)",
+      "Humedad o insectos en la placa exterior haciendo puente a chasis",
+      "Filtro EMI de entrada con capacitor Y en fuga a tierra",
+    ],
+    normalValues: "Resistencia de aislación entre bornes y carcasa > 20 MΩ (con megóhmetro)",
+    action:
+      "Desconectar compresor y forzador de la placa para aislar la fuga. Medir aislación a masa de cada componente antes de reemplazar.",
+  },
+
+  // --- FLUJO DE AIRE ---
+  {
+    id: "a1",
+    category: "Flujo de Aire",
+    symptom: "Caño grueso (succión) y evaporador congelados",
+    causes: [
+      "Filtros de aire o turbina tangencial saturados de polvo y pelusa",
+      "Forzador interior lento (capacitor desvalorizado o motor PG dañado)",
+      "Deflector trabado o cortocircuito de aire por mala ubicación",
+    ],
+    normalValues: "Salto térmico (ΔT) normal: 10°C a 15°C | Flujo de aire uniforme en toda la boca",
+    action:
+      "Desarmar y realizar limpieza profunda de filtros, serpentina y turbina. Medir capacitancia del forzador interior con capacímetro.",
+  },
+  {
+    id: "a2",
+    category: "Flujo de Aire",
+    symptom: "Ventilador interior no arranca o gira lento y tira error (E3 / F1)",
+    causes: [
+      "Sensor Hall (feedback de RPM) del motor PG/BLDC dañado",
+      "Capacitor de arranque desvalorizado (en motores AC)",
+      "Buje de goma del extremo de la turbina trabado o seco",
+    ],
+    normalValues: "Turbina debe girar libre con la mano; capacitor dentro de ±5% del valor nominal",
+    action:
+      "Girar la turbina manualmente (desenergizado) para descartar traba mecánica. Verificar tensión de alimentación del motor y señal de retorno Hall.",
+  },
+
+  // --- DRENAJE ---
+  {
+    id: "d1",
+    category: "Drenaje",
+    symptom: "Goteo de agua por el frente o parte inferior de la unidad interior",
+    causes: [
+      "Bandeja de condensado o manguera obstruida por baba biológica/polvo",
+      "Falta de pendiente en pasamuros o efecto sifón en la manguera exterior",
       "Unidad interior desnivelada hacia el lado opuesto al desagüe",
     ],
-    normalValues: "Pendiente continua 5°–10° hacia el exterior sin contrapendientes",
+    normalValues: "Pendiente continua de 5° a 10° hacia el exterior sin contrapendientes",
     action:
-      "Controlar nivel de burbuja, soplar/limpiar drenaje con agua a presión controlada y verificar caída libre.",
+      "Verificar nivel de burbuja en la unidad interior, destapar drenaje con presión controlada y probar evacuación con 500 ml de agua.",
+  },
+  {
+    id: "d2",
+    category: "Drenaje",
+    symptom: "Condensación externa (transpiración) y gotas en carcasa o caños",
+    causes: [
+      "Aislación térmica de caños rota, aplastada o sin cubrir hasta la bandeja",
+      "Humedad ambiente extrema combinada con equipo sucio",
+      "Bandeja trasera fisurada o mal calzada tras un desarme",
+    ],
+    normalValues: "Cañerías aisladas de forma independiente con espuma elastomérica intacta",
+    action:
+      "Reponer aislación térmica en el tramo afectado, sellar el hueco del pasamuros para evitar ingreso de aire cálido exterior detrás de la placa.",
   },
 ];
 
@@ -90,6 +214,8 @@ export const LOTO_CHECKLIST = [
   "Usar siempre regulador de presión en tubo de Nitrógeno (OFN). Jamás inyectar sin manorreductor.",
   "Nunca usar Oxígeno ni aire comprimido para presurizar circuitos frigoríficos (riesgo de explosión).",
   "Verificar puesta a tierra (PAT) real antes de energizar placas Inverter.",
+  "En equipos con R-32 (A2L): asegurar ventilación del ambiente, evitar fuentes de ignición y usar bomba de vacío antichispa.",
+  "Al trabajar en altura (ménsulas exteriores): usar arnés de seguridad y línea de vida certificada.",
 ];
 
 export const INSTALL_PHASES: InstallPhase[] = [
