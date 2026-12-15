@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { Activity, FileText, Wrench } from "lucide-react";
+import { Activity, Calculator, FileText, Wrench } from "lucide-react";
 import SplitMasterModule from "@/components/SplitMasterModule";
 import HvacLabModule from "@/components/HvacLabModule";
 import InformeModule from "@/components/InformeModule";
+import CotizadorModule from "@/components/CotizadorModule";
 
 export default function HomePage() {
   const [activeSuite, setActiveSuite] = useState<
-    "splitmaster" | "hvaclab" | "informe"
+    "splitmaster" | "hvaclab" | "informe" | "cotizador"
   >("splitmaster");
 
   return (
@@ -32,11 +33,11 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Switcher de Módulos */}
-          <nav className="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+          {/* Switcher de 4 Módulos */}
+          <nav className="grid grid-cols-2 sm:inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800 gap-1 sm:gap-0">
             <button
               onClick={() => setActiveSuite("splitmaster")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeSuite === "splitmaster"
                   ? "bg-cyan-600 text-white shadow"
                   : "text-slate-400 hover:text-white"
@@ -47,7 +48,7 @@ export default function HomePage() {
             </button>
             <button
               onClick={() => setActiveSuite("hvaclab")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeSuite === "hvaclab"
                   ? "bg-indigo-600 text-white shadow"
                   : "text-slate-400 hover:text-white"
@@ -58,7 +59,7 @@ export default function HomePage() {
             </button>
             <button
               onClick={() => setActiveSuite("informe")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 activeSuite === "informe"
                   ? "bg-sky-600 text-white shadow"
                   : "text-slate-400 hover:text-white"
@@ -66,6 +67,17 @@ export default function HomePage() {
             >
               <FileText className="w-3.5 h-3.5" />
               Informe
+            </button>
+            <button
+              onClick={() => setActiveSuite("cotizador")}
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeSuite === "cotizador"
+                  ? "bg-emerald-600 text-white shadow"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              Cotizador
             </button>
           </nav>
         </div>
@@ -76,6 +88,7 @@ export default function HomePage() {
         {activeSuite === "splitmaster" && <SplitMasterModule />}
         {activeSuite === "hvaclab" && <HvacLabModule />}
         {activeSuite === "informe" && <InformeModule />}
+        {activeSuite === "cotizador" && <CotizadorModule />}
       </main>
 
       <footer className="border-t border-slate-900 py-4 text-center text-xs text-slate-500">
