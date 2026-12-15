@@ -4,17 +4,11 @@ import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Calculator,
-  Calendar,
-  CheckCircle2,
   ClipboardCheck,
-  Copy,
-  FileText,
   Gauge,
   Layers,
   RotateCcw,
-  Send,
   ShieldCheck,
-  Snowflake,
   Wrench,
 } from "lucide-react";
 
@@ -147,12 +141,12 @@ const FULL_INSTALL_PHASES: PhaseSpec[] = [
     id: "p8",
     number: 8,
     title: "Entrega Técnica, Capacitación y Garantía",
-    specs: "Acta AVS • Limpieza de filtros c/30 días • Mantenimiento anual Neuquén",
+    specs: "Informe • Limpieza de filtros c/30 días • Mantenimiento anual Neuquén",
     tasks: [
-      "Completar el Acta Técnica AVS con todas las mediciones reales de puesta en marcha.",
+      "Completar el Informe Técnico AVS con todas las mediciones reales de puesta en marcha.",
       "Enseñar al cliente cómo retirar y lavar los filtros de malla y el uso eficiente del control (24°C).",
       "Entregar zona de trabajo limpia y retirar restos de mampostería, embalajes y recortes.",
-      "Enviar Acta Técnica por WhatsApp con el recordatorio de mantenimiento anual.",
+      "Enviar el Informe Técnico por WhatsApp con el recordatorio de mantenimiento anual.",
     ],
     proTip:
       "El informe por WhatsApp con valores reales de vacío y ΔT te diferencia inmediatamente de instaladores informales.",
@@ -234,13 +228,13 @@ const ANCHOR_TABLE = [
   {
     wall: "Ladrillo Hueco / Cerámico",
     indoor: "Tarugo SX / UX 8mm (nudo) + tornillo 5x50mm (mín. 6 puntos)",
-    outdoor: "Varilla roscada pasante 3/8\" con planchuela trasera o anclaje químico",
+    outdoor: 'Varilla roscada pasante 3/8" con planchuela trasera o anclaje químico',
     tip: "Nunca usar percutor al perforar ladrillo hueco: rompe los tabiques internos.",
   },
   {
     wall: "Hormigón Armado / Ladrillo Macizo",
     indoor: "Tarugo nylon 8mm + tornillo tirafondo 5x50mm",
-    outdoor: "Broca metálica expansiva (anclaje de camisa) 3/8\" x 75mm",
+    outdoor: 'Broca metálica expansiva (anclaje de camisa) 3/8" x 75mm',
     tip: "Soplar el polvo del orificio antes de insertar el anclaje metálico.",
   },
   {
@@ -251,40 +245,12 @@ const ANCHOR_TABLE = [
   },
 ];
 
-interface ReportData {
-  cliente: string;
-  direccion: string;
-  equipo: string;
-  matricula: string;
-  nitrogenoPsi: string;
-  vacioMicrones: string;
-  presionRegimen: string;
-  amperaje: string;
-  deltaT: string;
-  telefonoCliente: string;
-}
-
-const INITIAL_REPORT: ReportData = {
-  cliente: "",
-  direccion: "",
-  equipo: "Split Inverter 3000 Frigorías (R-410A / R-32)",
-  matricula: "",
-  nitrogenoPsi: "280",
-  vacioMicrones: "350",
-  presionRegimen: "120",
-  amperaje: "4.8",
-  deltaT: "13",
-  telefonoCliente: "",
-};
-
 export default function SplitMasterModule() {
-  const [subTab, setSubTab] = useState<"phases" | "calc" | "masonry" | "report">("phases");
+  const [subTab, setSubTab] = useState<"phases" | "calc" | "masonry">("phases");
   const [mounted, setMounted] = useState(false);
 
   // Estado persistente
   const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>({});
-  const [report, setReport] = useState<ReportData>(INITIAL_REPORT);
-  const [copied, setCopied] = useState(false);
 
   // Estado Cálculo de Ingeniería
   const [capacity, setCapacity] = useState<string>("3000");
@@ -308,7 +274,6 @@ export default function SplitMasterModule() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.checkedTasks) setCheckedTasks(parsed.checkedTasks);
-        if (parsed.report) setReport({ ...INITIAL_REPORT, ...parsed.report });
       }
     } catch {
       // Ignorar
@@ -319,13 +284,20 @@ export default function SplitMasterModule() {
   useEffect(() => {
     if (!mounted) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ checkedTasks, report }));
+      const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ ...existing, checkedTasks })
+      );
     } catch {
       // Ignorar
     }
-  }, [checkedTasks, report, mounted]);
+  }, [checkedTasks, mounted]);
 
-  const totalTasks = FULL_INSTALL_PHASES.reduce((acc, p) => acc + p.tasks.length, 0);
+  const totalTasks = FULL_INSTALL_PHASES.reduce(
+    (acc, p) => acc + p.tasks.length,
+    0
+  );
   const completedTasks = Object.values(checkedTasks).filter(Boolean).length;
   const progress = Math.round((completedTasks / totalTasks) * 100);
 
@@ -334,16 +306,15 @@ export default function SplitMasterModule() {
   };
 
   const resetWork = () => {
-    if (confirm("¿Iniciar una nueva obra y limpiar todos los datos guardados?")) {
+    if (confirm("¿Iniciar una nueva obra y reiniciar el checklist?")) {
       setCheckedTasks({});
-      setReport(INITIAL_REPORT);
-      localStorage.removeItem(STORAGE_KEY);
     }
   };
 
   // Cálculos de Ingeniería
   const eng = ENG_SPECS[capacity];
-  const gramsPerMeter = refrigerant === "R410A" ? eng.extraGasR410 : eng.extraGasR32;
+  const gramsPerMeter =
+    refrigerant === "R410A" ? eng.extraGasR410 : eng.extraGasR32;
   const extraGas = pipeMeters > 5 ? (pipeMeters - 5) * gramsPerMeter : 0;
 
   // Gay-Lussac
@@ -389,52 +360,6 @@ export default function SplitMasterModule() {
           desc: "El vacío sube continuamente > 1200 µm. Revisar abocardados y óvulo Schrader.",
         };
 
-  const generateReportText = () => {
-    const today = new Date().toLocaleDateString("es-AR");
-    const vacuumOk = parseFloat(report.vacioMicrones) <= 500;
-    return [
-      `❄️ *AVS - Servicio y Mantenimiento*`,
-      `📋 *ACTA TÉCNICA DE INSTALACIÓN Y PUESTA EN MARCHA*`,
-      `Fecha: ${today}`,
-      report.matricula ? `Instalador Matriculado N°: ${report.matricula}` : null,
-      ``,
-      `👤 *Datos del Trabajo*`,
-      `• Cliente: ${report.cliente || "A completar"}`,
-      `• Domicilio: ${report.direccion || "A completar"}`,
-      `• Equipo: ${report.equipo}`,
-      ``,
-      `✅ *Mediciones de Control y Garantía*`,
-      `• Presurización Nitrógeno (OFN): ${report.nitrogenoPsi} PSI (Sin fugas)`,
-      `• Vacío profundo digital: ${report.vacioMicrones} micrones ${
-        vacuumOk ? "(Dentro de norma < 500 µm)" : "(Revisar estanqueidad)"
-      }`,
-      `• Presión en régimen (Frío): ${report.presionRegimen} PSI`,
-      `• Consumo eléctrico: ${report.amperaje} A`,
-      `• Salto térmico (ΔT): ${report.deltaT} °C`,
-      ``,
-      `📅 *Recordatorio de Mantenimiento Anual*`,
-      `Se recomienda realizar mantenimiento preventivo al menos una vez al año (limpieza de filtros, evaporador y condensador), especialmente debido al clima de Neuquén (viento, polvo en suspensión y pelusa de álamo) que saturan los intercambiadores y reducen la vida útil del compresor.`,
-      ``,
-      `Gracias por confiar en *AVS - Servicio y Mantenimiento*.`,
-    ]
-      .filter((line) => line !== null)
-      .join("\n");
-  };
-
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(generateReportText());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
-  };
-
-  const handleWhatsApp = () => {
-    const cleanPhone = report.telefonoCliente.replace(/\D/g, "");
-    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-      generateReportText()
-    )}`;
-    window.open(url, "_blank");
-  };
-
   return (
     <div className="space-y-6">
       {/* Barra de estado estilo tablero de ingeniería */}
@@ -465,13 +390,12 @@ export default function SplitMasterModule() {
         </button>
       </div>
 
-      {/* Sub-navegación de 4 pestañas */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {/* Sub-navegación de 3 pestañas */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {[
           { id: "phases", label: "8 Fases Obra", icon: Wrench },
           { id: "calc", label: "Cálculo Ingeniería", icon: Calculator },
           { id: "masonry", label: "Plano Albañilería", icon: Layers },
-          { id: "report", label: "Acta AVS", icon: FileText },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = subTab === tab.id;
@@ -647,7 +571,6 @@ export default function SplitMasterModule() {
               </div>
             </div>
 
-            {/* Alertas de Ingeniería */}
             {pipeMeters < 3 && (
               <div className="flex items-center gap-2 bg-red-950/40 border border-red-500/40 rounded-xl p-3 text-xs text-red-200">
                 <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
@@ -667,7 +590,6 @@ export default function SplitMasterModule() {
               </div>
             )}
 
-            {/* Panel de resultados en fuente mono */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5">
                 <span className="text-[11px] text-slate-400 uppercase block">
@@ -722,7 +644,6 @@ export default function SplitMasterModule() {
             </div>
           </div>
 
-          {/* Evaluador Nitrógeno y Vacío */}
           <div className="grid lg:grid-cols-2 gap-5">
             <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
@@ -920,90 +841,6 @@ export default function SplitMasterModule() {
                   </p>
                 </div>
               ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. ACTA TÉCNICA AVS */}
-      {subTab === "report" && (
-        <div className="grid lg:grid-cols-2 gap-5">
-          <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Snowflake className="w-5 h-5 text-cyan-400" />
-              Datos de Entrega en Obra
-            </h2>
-            <div className="grid sm:grid-cols-2 gap-3 text-sm">
-              {[
-                { key: "cliente", label: "Nombre del Cliente" },
-                { key: "telefonoCliente", label: "WhatsApp (ej: 549299...)" },
-                { key: "direccion", label: "Dirección / Ciudad" },
-                { key: "matricula", label: "N° Matrícula Instalador" },
-                { key: "equipo", label: "Equipo / Capacidad" },
-                { key: "nitrogenoPsi", label: "Prueba Nitrógeno (PSI)" },
-                { key: "vacioMicrones", label: "Vacío Final (Micrones)" },
-                { key: "presionRegimen", label: "Presión Régimen (PSI)" },
-                { key: "amperaje", label: "Amperaje Medido (A)" },
-                { key: "deltaT", label: "Salto Térmico ΔT (°C)" },
-              ].map((field) => (
-                <div key={field.key}>
-                  <label className="block text-xs text-slate-400 mb-1">
-                    {field.label}
-                  </label>
-                  <input
-                    type="text"
-                    value={report[field.key as keyof ReportData]}
-                    onChange={(e) =>
-                      setReport((prev) => ({
-                        ...prev,
-                        [field.key]: e.target.value,
-                      }))
-                    }
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-5 flex flex-col justify-between space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4" />
-                  Vista Previa del Informe
-                </span>
-                <span className="text-[11px] text-slate-400">Listo para WhatsApp</span>
-              </div>
-              <pre className="whitespace-pre-wrap font-sans text-xs text-slate-200 bg-slate-950 border border-slate-800 rounded-xl p-4 leading-relaxed max-h-[380px] overflow-y-auto">
-                {generateReportText()}
-              </pre>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={handleCopy}
-                className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition-colors"
-              >
-                {copied ? (
-                  <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    ¡Copiado!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" />
-                    Copiar Texto
-                  </>
-                )}
-              </button>
-              <button
-                onClick={handleWhatsApp}
-                className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors"
-              >
-                <Send className="w-4 h-4" />
-                Enviar WhatsApp
-              </button>
             </div>
           </div>
         </div>
