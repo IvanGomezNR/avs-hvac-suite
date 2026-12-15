@@ -1,76 +1,50 @@
 "use client";
 
-import React, { useState } from "react";
-import { Activity, Wrench } from "lucide-react";
-import SplitMasterModule from "@/components/SplitMasterModule";
-import HvacLabModule from "@/components/HvacLabModule";
+import { useState } from "react";
+// Importá tu componente existente (podés mantener el nombre del archivo o renombrarlo)
+import ActaAvsComponent from "@/components/ActaAvs"; 
+
+type TabId = "guia" | "diagnostico" | "informe";
 
 export default function HomePage() {
-  const [activeSuite, setActiveSuite] = useState<"splitmaster" | "hvaclab">(
-    "splitmaster"
-  );
+  const [activeTab, setActiveTab] = useState<TabId>("guia");
+
+  const tabs: { id: TabId; label: string }[] = [
+    { id: "guia", label: "Guía instalación" },
+    { id: "diagnostico", label: "Diagnóstico" },
+    { id: "informe", label: "Informe" }, // <-- Renombrado y ubicado a la par
+  ];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Header Principal Sticky */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-slate-950/85 border-b border-slate-800/80">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <img
-              src="/icon.jpeg"
-              alt="AVS Servicio y Mantenimiento"
-              className="w-10 h-10 rounded-xl object-cover border border-cyan-400/40 shadow-sm shadow-cyan-950/60"
-            />
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-white leading-none">
-                ALTO VALLE SPLITS  
-              </h1>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Suite Técnica de Instalación & Diagnóstico HVAC
-              </p>
-            </div>
-          </div>
-
-          {/* Switcher de Módulos */}
-          <nav className="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800">
-            <button
-              onClick={() => setActiveSuite("splitmaster")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeSuite === "splitmaster"
-                  ? "bg-cyan-600 text-white shadow"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Wrench className="w-3.5 h-3.5" />
-              Guía instalacion
-            </button>
-            <button
-              onClick={() => setActiveSuite("hvaclab")}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeSuite === "hvaclab"
-                  ? "bg-indigo-600 text-white shadow"
-                  : "text-slate-400 hover:text-white"
-              }`}
-            >
-              <Activity className="w-3.5 h-3.5" />
-              Diagnóstico
-            </button>
-          </nav>
-        </div>
+    <div className="min-h-screen bg-slate-950 text-white">
+      {/* Header limpio (sin el botón suelto de "Acta AVS") */}
+      <header className="border-b border-slate-800 px-4 py-3">
+        <h1 className="text-lg font-bold">ALTO VALLE SPLITS</h1>
       </header>
 
-      {/* Contenido Dinámico */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
-        {activeSuite === "splitmaster" ? (
-          <SplitMasterModule />
-        ) : (
-          <HvacLabModule />
-        )}
-      </main>
+      {/* Barra de pestañas unificada */}
+      <nav className="flex gap-2 border-b border-slate-800 px-4 pt-2">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
+              activeTab === tab.id
+                ? "bg-sky-600 text-white"
+                : "text-slate-400 hover:text-white hover:bg-slate-800"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
 
-      <footer className="border-t border-slate-900 py-4 text-center text-xs text-slate-500">
-        ❄️ AVS - Servicio y Mantenimiento • Neuquén / Alto Valle
-      </footer>
+      {/* Contenido de cada pestaña */}
+      <main className="p-4">
+        {activeTab === "guia" && <GuiaInstalacion />}
+        {activeTab === "diagnostico" && <Diagnostico />}
+        {activeTab === "informe" && <ActaAvsComponent />}
+      </main>
     </div>
   );
 }
